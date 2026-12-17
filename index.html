@@ -60,11 +60,13 @@
       }
     }
 
+    /* 顶部竖屏画卷区：固定比例且不挤占中下部 */
     .cinema-stage {
       position: relative;
       width: 100%;
-      height: 44%;
-      min-height: 220px;
+      height: 38%;
+      min-height: 185px;
+      max-height: 330px;
       overflow: hidden;
       background:
         radial-gradient(circle at 50% 35%, rgba(120, 32, 24, 0.35), rgba(11, 9, 8, 0.95) 75%),
@@ -146,21 +148,36 @@
       pointer-events: none;
     }
 
+    /* 中下部对话容器：显式 flex 高度分配，保证一定可见并可滚动 */
     .palace-sheet {
+      flex: 1 1 0%;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       background:
         radial-gradient(circle at 85% 15%, rgba(212, 175, 55, 0.06), transparent 45%),
         linear-gradient(180deg, rgba(22, 16, 13, 0.96) 0%, rgba(11, 9, 8, 0.99) 100%);
     }
 
+    #dialogue-stream {
+      flex: 1 1 auto;
+      min-height: 120px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
     .glass-card {
-      background: rgba(24, 17, 14, 0.84);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(212, 175, 55, 0.26);
+      background: rgba(24, 17, 14, 0.9);
+      border: 1px solid rgba(212, 175, 55, 0.28);
     }
 
     .drawer-panel {
       background: linear-gradient(180deg, rgba(20, 14, 11, 0.98) 0%, rgba(10, 8, 7, 0.99) 100%);
-      backdrop-filter: blur(14px);
       border-top: 1px solid rgba(212, 175, 55, 0.42);
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -186,7 +203,7 @@
     }
 
     .thumb-btn {
-      background: rgba(25, 18, 14, 0.9);
+      background: rgba(25, 18, 14, 0.92);
       border: 1px solid rgba(212, 175, 55, 0.28);
       color: #EFE2C6;
       transition: all 0.16s ease;
@@ -202,11 +219,11 @@
     }
 
     @keyframes msgRise {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .msg-item {
-      animation: msgRise 0.32s ease-out forwards;
+      animation: msgRise 0.28s ease-out forwards;
     }
 
     @keyframes pulseGold {
@@ -225,7 +242,7 @@
 <body>
   <div id="phone-app" class="phone-frame flex flex-col">
 
-    <!-- 顶部 44% 竖屏电影画卷区 -->
+    <!-- 顶部竖屏电影画卷区 -->
     <section class="cinema-stage shrink-0">
       <div class="fallback-scroll-art"></div>
       <img id="bg-layer-a" class="scene-bg-image" alt="大明宫廷场景" />
@@ -280,10 +297,9 @@
     </section>
 
     <!-- 中下部：锦衣卫对话与多势力见招拆招流 -->
-    <section class="palace-sheet flex-1 min-h-0 flex flex-col px-3.5 pt-2.5 pb-2 overflow-hidden">
-      <div id="dialogue-stream" class="flex-1 overflow-y-auto pr-1 space-y-3 flex flex-col"></div>
-
-      <div id="quick-suggestions" class="flex items-center gap-1.5 overflow-x-auto pt-2 pb-1 shrink-0"></div>
+    <section class="palace-sheet px-3.5 pt-2.5 pb-2">
+      <div id="dialogue-stream"></div>
+      <div id="quick-suggestions" class="flex items-center gap-1.5 overflow-x-auto pt-2 pb-0.5 shrink-0"></div>
     </section>
 
     <!-- 底部竖屏拇指友好操作栏 -->
@@ -330,7 +346,7 @@
     <!-- 抽屉遮罩 -->
     <div id="drawer-backdrop" onclick="closeDrawer()" class="hidden fixed inset-0 z-30 bg-black/65"></div>
 
-    <!-- 抽屉 1：司礼监密档（含刀把子/厂卫/边将/派系态势与大事记） -->
+    <!-- 抽屉 1：司礼监密档 -->
     <aside id="dossier-drawer" class="drawer-panel closed fixed inset-x-0 bottom-0 z-40 h-[80%] rounded-t-3xl p-4 flex flex-col">
       <div class="flex items-center justify-between border-b border-[#D4AF37]/25 pb-2.5 mb-3">
         <div>
@@ -467,7 +483,8 @@
 
   <script>
     const apiKey = "";
-    const TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`; const IMAGE_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
+    const TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    const IMAGE_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${apiKey}`;
 
     let state = {
       act: 1,
@@ -478,11 +495,11 @@
       isBusy: false,
       ended: false,
       pressure: {
-        borderAmbition: 42, // 边将拥兵/清君侧倾向
-        eunuchAmbition: 46, // 东厂/内廷控宫倾向
-        guardAmbition: 36,  // 锦衣卫反水/偏报倾向
-        donglinPush: 45,    // 东林逼宫/夺权倾向
-        fiscalStrain: 48    // 财政与民变压力
+        borderAmbition: 42,
+        eunuchAmbition: 46,
+        guardAmbition: 36,
+        donglinPush: 45,
+        fiscalStrain: 48
       },
       delayedRepercussions: [],
       items: {
@@ -533,9 +550,6 @@
   "suggestions": ["短追问1", "短追问2", "短追问3"]
 }`;
 
-    // =========================================================
-    // 烛火微尘 Canvas 粒子
-    // =========================================================
     const dustCanvas = document.getElementById("dust-canvas");
     const dCtx = dustCanvas.getContext("2d");
     let dustList = [];
@@ -543,8 +557,8 @@
     function syncCanvasSize() {
       const stage = dustCanvas.parentElement;
       if (!stage) return;
-      dustCanvas.width = stage.clientWidth;
-      dustCanvas.height = stage.clientHeight;
+      dustCanvas.width = stage.clientWidth || 360;
+      dustCanvas.height = stage.clientHeight || 220;
       const targetCount = Math.max(18, Math.floor((dustCanvas.width * dustCanvas.height) / 5500));
       dustList = Array.from({ length: targetCount }, () => ({
         x: Math.random() * dustCanvas.width,
@@ -574,9 +588,6 @@
       requestAnimationFrame(loopDust);
     }
 
-    // =========================================================
-    // 宫廷音效
-    // =========================================================
     let audioCtx = null;
     let soundOn = true;
 
@@ -624,11 +635,9 @@
       playTone("tap");
     }
 
-    // =========================================================
-    // 网络请求与画卷生成
-    // =========================================================
-    async function postJsonRetry(url, payload, retries = 2) {
-      let wait = 800;
+    async function postJsonRetry(url, payload, retries = 1) {
+      if (!apiKey) throw new Error("No API Key");
+      let wait = 600;
       for (let i = 0; i <= retries; i++) {
         try {
           const resp = await fetch(url, {
@@ -636,17 +645,31 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
-          if (!resp.ok) throw new Error(`Status ${resp.status}`); return await resp.json(); } catch (err) { if (i === retries) throw err; await new Promise(r => setTimeout(r, wait)); wait *= 2; } } }  async function renderSceneArtwork(promptText) { if (!promptText) return; const badge = document.getElementById("art-status-badge"); badge.classList.remove("hidden"); try { const fullPrompt = `${promptText}, vertical 9:16 composition, dark Ming dynasty imperial film still, obsidian black, deep crimson, antique gold, flickering candlelight, dramatic shadows, no text, no watermark`;
+          if (!resp.ok) throw new Error(`Status ${resp.status}`);
+          return await resp.json();
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(r => setTimeout(r, wait));
+          wait *= 2;
+        }
+      }
+    }
+
+    async function renderSceneArtwork(promptText) {
+      if (!promptText || !apiKey) return;
+      const badge = document.getElementById("art-status-badge");
+      badge.classList.remove("hidden");
+      try {
+        const fullPrompt = `${promptText}, vertical 9:16 composition, dark Ming dynasty imperial film still, obsidian black, deep crimson, antique gold, flickering candlelight, dramatic shadows, no text, no watermark`;
         const data = await postJsonRetry(IMAGE_API_URL, {
           contents: [{ parts: [{ text: fullPrompt }] }],
           generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
-        }, 1);
+        }, 0);
         const b64 = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
         if (b64) {
           applyImageUrl(`data:image/png;base64,${b64}`);
         }
       } catch (_) {
-        // 保留暗调国风底图
       } finally {
         badge.classList.add("hidden");
       }
@@ -661,7 +684,8 @@
       }
       state.currentImageUrl = url;
       const nextKey = state.activeBgLayer === "a" ? "b" : "a";
-      const curEl = document.getElementById(`bg-layer-${state.activeBgLayer}`); const nextEl = document.getElementById(`bg-layer-${nextKey}`);
+      const curEl = document.getElementById(`bg-layer-${state.activeBgLayer}`);
+      const nextEl = document.getElementById(`bg-layer-${nextKey}`);
       nextEl.src = url;
       nextEl.onload = () => {
         nextEl.classList.add("active");
@@ -670,9 +694,6 @@
       };
     }
 
-    // =========================================================
-    // 快照回溯与内廷法器
-    // =========================================================
     function saveSnapshot() {
       historySnapshots.push({
         act: state.act,
@@ -773,9 +794,6 @@
       syncAllUI();
     }
 
-    // =========================================================
-    // 消息渲染与 UI 同步
-    // =========================================================
     function esc(s) {
       const d = document.createElement("div");
       d.textContent = s || "";
@@ -784,11 +802,11 @@
 
     function createMessageElement(m) {
       const el = document.createElement("div");
-      el.className = "msg-item flex flex-col";
+      el.className = "msg-item flex flex-col shrink-0";
 
       if (m.role === "divider") {
         el.innerHTML = `
-          <div class="my-1 flex items-center gap-2">
+          <div class="my-0.5 flex items-center gap-2">
             <div class="flex-1 h-px bg-[#D4AF37]/30"></div>
             <span class="px-2.5 py-0.5 rounded-full bg-black/70 border border-[#D4AF37]/35 text-[10px] text-[#F0D275] tracking-[0.15em]">${esc(m.dialogue)}</span>
             <div class="flex-1 h-px bg-[#D4AF37]/30"></div>
@@ -804,7 +822,7 @@
       } else if (m.role === "note") {
         el.innerHTML = `
           <div class="self-center max-w-[92%] rounded-xl px-3 py-1.5 bg-[#2A1B12]/80 border border-[#D4AF37]/35 text-[11px] text-[#F0D275] text-center">
-            <span class="font-bold mr-1">[${esc(m.label \vert{}\vert{} "内廷记事")}]</span>${esc(m.dialogue)}
+            <span class="font-bold mr-1">[${esc(m.label || "内廷记事")}]</span>${esc(m.dialogue)}
           </div>
         `;
       } else if (m.role === "ending") {
@@ -817,7 +835,7 @@
         `;
       } else {
         const nar = m.narration
-          ? `<div class="text-[11px] italic text-[#EFE2C6]/70 border-l-2 border-[#D4AF37]/50 pl-2.5 mb-1.5 leading-snug">${esc(m.narration)}</div>`
+          ? `<div class="text-[11px] italic text-[#EFE2C6]/75 border-l-2 border-[#D4AF37]/50 pl-2.5 mb-1.5 leading-snug">${esc(m.narration)}</div>`
           : "";
         el.innerHTML = `
           <div class="self-start max-w-[94%] rounded-2xl rounded-tl-sm px-3.5 py-2.5 glass-card">
@@ -833,6 +851,7 @@
     function appendMsg(msgObj) {
       state.messages.push(msgObj);
       const stream = document.getElementById("dialogue-stream");
+      if (!stream) return;
       stream.appendChild(createMessageElement(msgObj));
       stream.scrollTop = stream.scrollHeight;
     }
@@ -843,6 +862,7 @@
 
     function rebuildMessagesDom() {
       const stream = document.getElementById("dialogue-stream");
+      if (!stream) return;
       stream.innerHTML = "";
       state.messages.forEach(m => stream.appendChild(createMessageElement(m)));
       stream.scrollTop = stream.scrollHeight;
@@ -854,4 +874,411 @@
         ? state.suggestions
         : ["查清东林党夜宴所谋", "探查边将拥兵动向", "敲打东厂与锦衣卫耳目"];
       box.innerHTML = list.map(t => `
-        <button type="button"
+        <button type="button" onclick="quickAsk(this.dataset.q)" data-q="${esc(t)}" class="shrink-0 px-2.5 py-1 rounded-full bg-[#19120E] border border-[#D4AF37]/30 text-[10px] text-[#EFE2C6] active:scale-95">
+          ${esc(t)}
+        </button>
+      `).join("");
+    }
+
+    function syncAllUI() {
+      document.getElementById("scene-subtitle").textContent = `第 ${state.act} 幕 · ${state.timeLocation}`;
+      document.getElementById("count-incense").textContent = `×${state.items.incense}`;
+      document.getElementById("count-edict").textContent = `×${state.items.edict}`;
+      document.getElementById("count-ingot").textContent = `×${state.items.ingot}`;
+      document.getElementById("vault-incense").textContent = state.items.incense;
+      document.getElementById("vault-edict").textContent = state.items.edict;
+      document.getElementById("vault-ingot").textContent = state.items.ingot;
+      document.getElementById("snapshot-count").textContent = historySnapshots.length;
+      document.getElementById("rollback-btn").disabled = historySnapshots.length === 0 || state.isBusy;
+
+      document.getElementById("st-treasury").textContent = state.status.treasury;
+      document.getElementById("st-donglin").textContent = state.status.donglin;
+      document.getElementById("st-eunuch").textContent = state.status.eunuch;
+      document.getElementById("st-qing").textContent = state.status.qing;
+      document.getElementById("st-guard").textContent = state.status.guard;
+      document.getElementById("st-rebel").textContent = state.status.rebel;
+
+      const cBox = document.getElementById("dossier-chronicle");
+      cBox.innerHTML = state.chronicle.map(c => `
+        <div class="p-2.5 rounded-xl bg-black/50 border border-[#D4AF37]/20">
+          <div class="text-[10px] text-[#F0D275]/80 font-bold mb-0.5">${esc(c.time)}</div>
+          <div class="text-[#EFE2C6] leading-snug">${esc(c.text)}</div>
+        </div>
+      `).join("");
+
+      renderSuggestions();
+    }
+
+    function setBusyState(busy) {
+      state.isBusy = busy;
+      const locked = busy || state.ended;
+      document.getElementById("send-btn").disabled = locked;
+      document.getElementById("user-input").disabled = locked;
+      document.getElementById("rollback-btn").disabled = busy || historySnapshots.length === 0;
+      document.getElementById("busy-label").classList.toggle("hidden", !busy);
+    }
+
+    function clampP(v) {
+      return Math.max(0, Math.min(100, v));
+    }
+
+    function buildDynamicPoliticalReply(userText) {
+      const t = userText.trim();
+      const isInquiry = /^(问|查|探|报|谁|何在|为何|怎么看|密报|深挖)/.test(t) && !/(杀|诛|抄|斩|罢|撤|调|派|旨|令|逼|削|夺|押|战|议)/.test(t);
+      const isHarsh = /(杀|诛|抄|斩|严惩|逼|削|夺|押|严旨|强硬|血诏)/.test(t);
+
+      if (isInquiry) {
+        state.pressure.guardAmbition = clampP(state.pressure.guardAmbition + 5);
+        state.pressure.borderAmbition = clampP(state.pressure.borderAmbition + 4);
+        state.pressure.donglinPush = clampP(state.pressure.donglinPush + 4);
+        state.status.guard = "探主意中";
+        return {
+          isNewScene: false,
+          timeLocation: state.timeLocation,
+          actTitle: `第 ${state.act} 幕`,
+          narration: "烛影晃动，锦衣卫指挥使低头禀报，眼神却在御案与殿门之间微微一掠。",
+          dialogue: "回禀陛下，臣方才暗中探得几股风声：关外拥兵将领正盯着军饷与文官掣肘，若逼急了恐生“清君侧”或自保异心；东厂与内廷余孽最善顺着疑心递刀子，若任其控宫便会反客为主；东林则在等陛下露破绽，好把票拟与用人捏进手里。\n\n臣只报所见，真假与分寸全在陛下一念。陛下打算先拿哪一股开刀，还是先稳住谁？",
+          statusUpdate: { ...state.status },
+          chronicleEntry: "",
+          imagePrompt: "",
+          suggestions: ["敲打边将防其拥兵挟制", "暗查东厂与内廷勾连", "先稳东林再图催饷"]
+        };
+      }
+
+      const nextAct = state.act + 1;
+      const scenePool = [
+        { loc: "天启七年九月初 · 武英殿偏厅", prompt: "Dark Ming dynasty side hall at night, ministerial memorials stacked on desk, red candles, tense shadow atmosphere" },
+        { loc: "天启七年九月中旬 · 西苑密室", prompt: "Secret dim chamber in Forbidden City at night, iron lanterns, scrolls and ledgers, sinister palace intrigue" },
+        { loc: "天启七年十月初 · 户部与内库夹道", prompt: "Narrow stone corridor in Forbidden City at night, flickering torches, silver chests and shadows, heavy mood" },
+        { loc: "天启七年十月下旬 · 宁远关外密报案前", prompt: "Candlelit war room in Ming palace at night, military maps, armor silhouette, tense frontier crisis" },
+        { loc: "天启七年十一月 · 文华殿偏殿漏刻", prompt: "Water clock dripping in dark Ming palace chamber at night, crimson and gold shadows, high tension" },
+        { loc: "天启七年岁末 · 乾清宫正殿风雪", prompt: "Grand Qianqing Hall at night during snowstorm, towering pillars, lone imperial throne in dim light" }
+      ];
+      const chosenScene = scenePool[Math.min(nextAct - 2, scenePool.length - 1)];
+
+      let reactionLines = [];
+      let chronicleNote = `降旨：“${t.slice(0, 22)}”`;
+
+      if (/(边将|兵权|辽东|宁远|山海关|军饷|将领|镇守|武人)/.test(t)) {
+        if (isHarsh) {
+          state.pressure.borderAmbition = clampP(state.pressure.borderAmbition + 16);
+          state.pressure.guardAmbition = clampP(state.pressure.guardAmbition + 5);
+          state.status.qing = "拥兵戒备";
+          reactionLines.push("【边将反制】关外将领听闻皇上动了真怒，表面领旨，暗地却放慢调防并串联军中，隐隐有“以兵逼饷、防朝廷卸磨杀驴”之势。");
+          state.delayedRepercussions.push({
+            dueAct: Math.min(state.maxActs, nextAct + 2),
+            text: "【前尘反噬】此前强硬敲打边将的余波爆发：关外某镇借口欠饷与遭猜忌抗拒调遣，甚至放出“若奸佞乱政，边军自当清君侧”的狠话！"
+          });
+          chronicleNote = "严旨敲打边将与兵权，关外拥兵戒备暗生。";
+        } else {
+          state.pressure.borderAmbition = clampP(state.pressure.borderAmbition - 4);
+          state.pressure.fiscalStrain = clampP(state.pressure.fiscalStrain + 10);
+          state.status.qing = "索饷得寸进尺";
+          state.status.treasury = "军饷吃紧";
+          reactionLines.push("【边将算计】边将收下安抚与银粮暂稳防线，却把“皇上怕边军生变”看在眼里，日后讨饷与争兵权只会更理直气壮。");
+          chronicleNote = "安抚边将并调拨军饷，财政压力进一步加重。";
+        }
+      } else if (/(东厂|太监|魏|阉|司礼监|诏狱|内廷)/.test(t)) {
+        if (isHarsh) {
+          state.pressure.eunuchAmbition = clampP(state.pressure.eunuchAmbition + 11);
+          state.pressure.donglinPush = clampP(state.pressure.donglinPush + 12);
+          state.status.eunuch = "狗急跳墙";
+          state.status.donglin = "借势逼宫";
+          reactionLines.push("【厂卫与东林见招拆招】东厂余孽一面销毁账册、一面把黑水泼向朝臣求生；东林则趁势扩大清议与票拟声势，欲把内廷大权转入外朝。");
+          chronicleNote = "重拳清剿阉党与东厂，东林趁势夺权、内廷暗生反扑。";
+        } else {
+          state.pressure.eunuchAmbition = clampP(state.pressure.eunuchAmbition + 15);
+          state.status.eunuch = "借势控宫";
+          reactionLines.push("【东厂挟主】东厂见皇上留了余地，番子越发嚣张，借查案之名插手宫禁与外臣往来，甚至开始向御前递上掺假的“谋逆密折”。");
+          state.delayedRepercussions.push({
+            dueAct: Math.min(state.maxActs, nextAct + 2),
+            text: "【前尘反噬】东厂在宫中培植的眼线已成气候，竟敢截留部分外朝奏折、只挑对东厂有利的呈报，皇帝耳目开始被东厂挟制！"
+          });
+          chronicleNote = "对东厂与内廷留有余地，东厂借势扩权。";
+        }
+      } else if (/(锦衣卫|密探|亲军|卫所|指挥使|诏狱)/.test(t)) {
+        if (isHarsh) {
+          state.pressure.guardAmbition = clampP(state.pressure.guardAmbition + 12);
+          state.status.guard = "阳奉阴违";
+          reactionLines.push("【锦衣卫藏私】卫所上下表面叩首领旨，实则不少千户、百户手握各派把柄，暗中收紧真报、开始寻觅新靠山自保。");
+          chronicleNote = "敲打整肃锦衣卫，耳目出现藏私与偏报苗头。";
+        } else {
+          state.pressure.guardAmbition = clampP(state.pressure.guardAmbition + 15);
+          state.status.guard = "尾大不掉";
+          reactionLines.push("【锦衣卫反噬苗头】锦衣卫借皇上信任四处拿人查抄，气焰大涨，甚至出现“借旨勒索、先斩后奏”的苗头，反过来成为皇权心腹之患。");
+          state.delayedRepercussions.push({
+            dueAct: Math.min(state.maxActs, nextAct + 2),
+            text: "【前尘反噬】锦衣卫因长期掌诏狱与密报而尾大不掉，关键时刻竟敢压下对自家不利的密卷，甚至与外朝权贵暗通款曲！"
+          });
+          chronicleNote = "放手倚重锦衣卫侦缉，卫所气焰渐盛。";
+        }
+      } else if (/(税|银|饷|士绅|勋贵|商|催科|赈|流寇|民)/.test(t)) {
+        if (isHarsh) {
+          state.pressure.fiscalStrain = clampP(state.pressure.fiscalStrain + 14);
+          state.pressure.donglinPush = clampP(state.pressure.donglinPush + 9);
+          state.status.rebel = "抗税流民起";
+          state.status.donglin = "借恤民弹劾";
+          reactionLines.push("【士绅与地方反制】强硬催科逼出部分现银，但士绅勋贵把压力转嫁给百姓与州县，流民与抗税风波随之抬头，东林也趁机以“恤民”发难。");
+          chronicleNote = "强硬催饷逼银，地方抗税与流民隐忧加深。";
+        } else {
+          state.pressure.fiscalStrain = clampP(state.pressure.fiscalStrain + 8);
+          state.status.treasury = "捉襟见肘";
+          reactionLines.push("【朝野算计】地方与士绅暂得喘息，但国库与辽东依旧捉襟见肘，各方仍在等朝廷下一步怎么出招。");
+          chronicleNote = "暂缓强硬催科，朝局维持脆弱平衡。";
+        }
+      } else {
+        state.pressure.donglinPush = clampP(state.pressure.donglinPush + 6);
+        state.pressure.borderAmbition = clampP(state.pressure.borderAmbition + 5);
+        reactionLines.push("【多方见招拆招】圣旨传出后，东林、厂卫与边将各自盘算得失，无人轻易交出底牌，朝堂与边关暗流继续推高。");
+      }
+
+      const dueList = state.delayedRepercussions.filter(item => item.dueAct <= nextAct);
+      state.delayedRepercussions = state.delayedRepercussions.filter(item => item.dueAct > nextAct);
+      dueList.forEach(item => reactionLines.push(item.text));
+
+      reactionLines.push("陛下，这一步已落子，各方都在看陛下接下来如何应对。");
+
+      return {
+        isNewScene: true,
+        timeLocation: chosenScene.loc,
+        actTitle: `第 ${nextAct} 幕`,
+        narration: "更漏声沉，殿外风声紧了一分，各路暗桩的回禀在烛火下显得格外刺耳。",
+        dialogue: reactionLines.join("\n\n"),
+        statusUpdate: { ...state.status },
+        chronicleEntry: chronicleNote,
+        imagePrompt: chosenScene.prompt,
+        suggestions: ["审察边将是否有异心", "核查东厂与锦衣卫动向", "权衡东林与催科利弊"]
+      };
+    }
+
+    function evaluateAndMaybeEnd(nextActNumber) {
+      const p = state.pressure;
+      if (nextActNumber < state.maxActs && p.borderAmbition < 95 && p.eunuchAmbition < 95 && p.guardAmbition < 95) {
+        return null;
+      }
+      if (p.borderAmbition >= 75 && p.borderAmbition >= p.eunuchAmbition && p.borderAmbition >= p.guardAmbition) {
+        return {
+          title: "结局 · 边军逼宫 / 挟天子以令诸侯",
+          text: "关外拥兵将领趁朝廷内耗与军饷失衡悍然逼政，皇权被架空，大明沦为武人挟主与诸侯割据的修罗场。"
+        };
+      }
+      if (p.eunuchAmbition >= 75 || p.guardAmbition >= 75) {
+        return {
+          title: "结局 · 厂卫反客为主 / 宫禁失控",
+          text: "东厂或锦衣卫借查案与护驾之名把持宫禁与诏狱，皇帝深陷疑阵却大权旁落，朝野离心，大厦将倾。"
+        };
+      }
+      if (p.fiscalStrain >= 80) {
+        return {
+          title: "结局 · 财竭民变 / 内外俱溃",
+          text: "军饷难继、催科激变，流民四起与关外边患交织，国家机器彻底停摆，崇祯残局难挽。"
+        };
+      }
+      if (p.borderAmbition < 62 && p.eunuchAmbition < 62 && p.guardAmbition < 62 && p.fiscalStrain < 68) {
+        return {
+          title: "结局 · 惊涛骇浪中的残局中兴",
+          text: "你在多方夹击与暗算中勉力守住了皇权与基本盘，虽远未高枕无忧，却熬过了最致命的崩盘之劫。"
+        };
+      }
+      return {
+        title: "结局 · 步步惊心的惨烈拉锯",
+        text: "各方势力互不相让，皇权与江山在猜忌、妥协与反制中摇摇欲坠。崇祯朝的危局，每一步都如履薄冰。"
+      };
+    }
+
+    async function sendUserCommand(rawText) {
+      const text = (rawText || "").trim();
+      if (!text || state.isBusy || state.ended) return;
+
+      playTone("seal");
+      saveSnapshot();
+      setBusyState(true);
+      appendMsg({ role: "emperor", dialogue: text });
+      syncAllUI();
+
+      state.chatHistory.push({
+        role: "user",
+        parts: [{ text: `【第${state.act}幕 · ${state.timeLocation}】【态势：${JSON.stringify(state.status)}】\n皇帝：${text}` }]
+      });
+
+      let parsed = null;
+      try {
+        const res = await postJsonRetry(TEXT_API_URL, {
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          contents: state.chatHistory,
+          generationConfig: { responseMimeType: "application/json", temperature: 0.85 }
+        }, 0);
+        const raw = res?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        try {
+          parsed = JSON.parse(raw);
+        } catch (_) {
+          const m = raw.match(/\{[\s\S]*\}/);
+          if (m) parsed = JSON.parse(m[0]);
+        }
+        if (parsed && parsed.dialogue) {
+          state.chatHistory.push({ role: "model", parts: [{ text: raw }] });
+        } else {
+          parsed = null;
+        }
+      } catch (_) {
+        parsed = null;
+      }
+
+      if (!parsed) {
+        parsed = buildDynamicPoliticalReply(text);
+        state.chatHistory.push({ role: "model", parts: [{ text: JSON.stringify(parsed) }] });
+      }
+
+      if (parsed.isNewScene && parsed.timeLocation) {
+        state.act += 1;
+        state.timeLocation = parsed.timeLocation;
+        appendMsg({ role: "divider", dialogue: `${parsed.actTitle || `第 ${state.act} 幕`} · ${state.timeLocation}` });
+        if (parsed.imagePrompt) {
+          renderSceneArtwork(parsed.imagePrompt);
+        }
+      }
+
+      if (parsed.statusUpdate) {
+        state.status = { ...state.status, ...parsed.statusUpdate };
+      }
+      if (parsed.chronicleEntry && parsed.chronicleEntry.trim()) {
+        state.chronicle.unshift({ time: state.timeLocation, text: parsed.chronicleEntry.trim() });
+      }
+      if (Array.isArray(parsed.suggestions) && parsed.suggestions.length) {
+        state.suggestions = parsed.suggestions.slice(0, 3);
+      }
+
+      playTone("tap");
+      appendMsg({
+        role: "jinyiwei",
+        narration: parsed.narration || "",
+        dialogue: parsed.dialogue
+      });
+
+      const ending = evaluateAndMaybeEnd(state.act);
+      if (ending) {
+        state.ended = true;
+        appendMsg({ role: "ending", label: ending.title, dialogue: ending.text });
+      }
+
+      setBusyState(false);
+      syncAllUI();
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById("user-input");
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = "";
+      inp.style.height = "auto";
+      sendUserCommand(val);
+    }
+
+    function handleInputKeydown(e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleFormSubmit(e);
+      }
+    }
+
+    function quickAsk(q) {
+      if (state.isBusy || state.ended || !q) return;
+      sendUserCommand(q);
+    }
+
+    function openDrawer(which) {
+      playTone("tap");
+      document.getElementById("drawer-backdrop").classList.remove("hidden");
+      document.getElementById("dossier-drawer").classList.toggle("closed", which !== "dossier");
+      document.getElementById("vault-drawer").classList.toggle("closed", which !== "vault");
+    }
+
+    function closeDrawer() {
+      document.getElementById("drawer-backdrop").classList.add("hidden");
+      document.getElementById("dossier-drawer").classList.add("closed");
+      document.getElementById("vault-drawer").classList.add("closed");
+    }
+
+    function openConfirmReset() {
+      playTone("tap");
+      document.getElementById("reset-confirm-modal").classList.remove("hidden");
+    }
+
+    function closeConfirmReset() {
+      document.getElementById("reset-confirm-modal").classList.add("hidden");
+    }
+
+    function initSession() {
+      closeDrawer();
+      historySnapshots = [];
+      state = {
+        act: 1,
+        maxActs: 7,
+        timeLocation: "天启七年秋 · 乾清宫暖阁深夜",
+        activeBgLayer: "a",
+        currentImageUrl: "",
+        isBusy: false,
+        ended: false,
+        pressure: {
+          borderAmbition: 42,
+          eunuchAmbition: 46,
+          guardAmbition: 36,
+          donglinPush: 45,
+          fiscalStrain: 48
+        },
+        delayedRepercussions: [],
+        items: { incense: 2, edict: 2, ingot: 1 },
+        status: {
+          treasury: "内帑拮据",
+          donglin: "暗中串联",
+          eunuch: "惊惶伺机",
+          qing: "索饷观望",
+          guard: "听令兼自保",
+          rebel: "暗流涌动"
+        },
+        chronicle: [
+          {
+            time: "天启七年秋 · 乾清宫",
+            text: "初登大宝，内廷、东林、边将与厂卫各怀算盘，锦衣卫指挥使深夜入殿密奏。"
+          }
+        ],
+        messages: [],
+        chatHistory: [],
+        suggestions: [
+          "查清东林党夜宴所谋",
+          "探查边将拥兵与索饷动向",
+          "敲打东厂与锦衣卫耳目"
+        ]
+      };
+
+      applyImageUrl("");
+      const stream = document.getElementById("dialogue-stream");
+      if (stream) stream.innerHTML = "";
+
+      const startNarration = "秋雨敲打着乾清宫琉璃檐角，龙涎香混着湿冷气息弥漫暖阁。玄色飞鱼服掠过烛影，锦衣卫指挥使单膝跪在御案前。";
+      const startDialogue = "陛下，魏忠贤虽已倒台，但宫里和朝堂的暗流比外头的雨还急。\n\n东林连夜串联要借清君侧夺权；东厂与内廷余孽仍在伺机控宫；关外边将盯着军饷与兵权蠢蠢欲动；户部哭穷，辽东加急已至。\n\n陛下今晚先查哪一处，还是明日早朝便要动刀？";
+
+      appendMsg({ role: "divider", dialogue: "第一幕 · 天启七年秋 · 乾清宫暖阁深夜" });
+      appendMsg({ role: "jinyiwei", narration: startNarration, dialogue: startDialogue });
+      rebuildMessagesDom();
+      setBusyState(false);
+      syncAllUI();
+      renderSceneArtwork("Late night Qianqing Palace Ming dynasty imperial study, flickering red candles, dark wood pillars, flying fish robe silhouette kneeling in shadows, rainy window lattice");
+    }
+
+    function bootApp() {
+      syncCanvasSize();
+      loopDust();
+      initSession();
+    }
+
+    window.addEventListener("resize", syncCanvasSize);
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>
