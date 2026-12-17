@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大明：乾清宫密令 · 国风动态漫画版</title>
+  <style>
+    :root {
+      --bg: #090708;
+      --panel: #140f12;
+      --panel-2: #1d1519;
+      --ink: #f2e8d5;
+      --muted: #b6a68e;
+      --gold: #d4a853;
+      --crimson: #9e2a2b;
+      --border: rgba(212, 168, 83, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top, #1b1114 0%, var(--bg) 72%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Serif SC", "Microsoft YaHei", serif;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .phone-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100dvh;
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(12, 9, 11, 0.92);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.06em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .btn-mini:active {
+      transform: scale(0.97);
+    }
+
+    /* 国风动态漫画画卷区 */
+    .stage {
+      position: relative;
+      height: 245px;
+      overflow: hidden;
+      background: #0d090b;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .manga-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .ken-burns {
+      animation: slowZoom 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes slowZoom {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      100% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
+    }
+
+    /* 漫画分镜角标与电影字幕 */
+    .panel-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(158, 42, 43, 0.88);
+      color: #fff6e5;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+      z-index: 5;
+    }
+
+    .scene-caption {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 10px;
+      background: linear-gradient(180deg, rgba(10, 7, 9, 0.25), rgba(10, 7, 9, 0.9));
+      padding: 8px 10px;
+      border-left: 3px solid var(--gold);
+      border-radius: 4px;
+      z-index: 5;
+    }
+
+    .scene-place {
+      font-size: 11px;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+
+    .scene-line {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    /* 模糊局势条 */
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      background: #100b0e;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+    }
+
+    .status-item {
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 6px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    .status-k {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .status-v {
+      color: var(--ink);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* 对话与密报流 */
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+
+    .msg.guard {
+      background: #1b1418;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+    }
+
+    .msg.emperor {
+      background: #2b1215;
+      border: 1px solid rgba(212, 168, 83, 0.35);
+      align-self: flex-end;
+      max-width: 90%;
+    }
+
+    .msg.system {
+      background: rgba(212, 168, 83, 0.08);
+      border: 1px dashed rgba(212, 168, 83, 0.35);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .msg-role {
+      font-size: 11px;
+      color: var(--gold);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    /* 快捷试探/密令条 */
+    .quick-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 12px;
+      background: #110c0f;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      background: var(--panel-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .chip:active {
+      color: var(--ink);
+      border-color: var(--gold);
+    }
+
+    /* 输入与道具区 */
+    .composer {
+      padding: 8px 12px 12px;
+      background: #0d090b;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .道具栏 {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .prop-btn {
+      flex: 1;
+      min-width: 96px;
+      background: #1b1215;
+      border: 1px solid rgba(212, 168, 83, 0.3);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-row input {
+      flex: 1;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .input-row input:focus {
+      border-color: var(--gold);
+    }
+
+    .send-btn {
+      background: linear-gradient(135deg, #b83234, #7c1d1f);
+      color: #fff6e5;
+      border: 1px solid rgba(212, 168, 83, 0.5);
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 弹窗遮罩 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #171114;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
+      color: var(--ink);
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+
+    .modal-body {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .pack-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .pack-btn {
+      background: var(--gold);
+      color: #160f08;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .close-btn {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-shell">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-title">大明：乾清宫密令</div>
+        <div class="brand-sub" id="archiveLabel">御前存档：天启七年·夜</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn-mini" onclick="openModal('shareModal')">分享好友</button>
+        <button class="btn-mini" onclick="openModal('shopModal')">内帑密库</button>
+      </div>
+    </div>
+
+    <!-- 国风动态漫画分镜舞台 -->
+    <div class="stage">
+      <canvas id="mangaCanvas" class="manga-canvas ken-burns" width="440" height="245"></canvas>
+      <div class="panel-badge" id="sceneBadge">第 1 幕 · 国风分镜</div>
+      <div class="scene-caption">
+        <div class="scene-place" id="scenePlace">天启七年秋 · 乾清宫暖阁深夜</div>
+        <div class="scene-line" id="sceneLine">雨打宫檐，红烛摇曳，北镇抚司密探跪禀朝局暗流。</div>
+      </div>
+    </div>
+
+    <!-- 模糊化态势 -->
+    <div class="status-strip">
+      <div class="status-item">
+        <div class="status-k">户部现银</div>
+        <div class="status-v" id="stTreasury">捉襟见肘</div>
+      </div>
+      <div class="status-item">
+        <div class="status-k">朝堂暗流</div>
+        <div class="status-v" id="stCourt">清流起势</div>
+      </div>
+      <div class="status-item">
+        <div class="status-k">辽东边情</div>
+        <div class="status-v" id="stBorder">暗雷潜伏</div>
+      </div>
+      <div class="status-item">
+        <div class="status-k">皇权掌控</div>
+        <div class="status-v" id="stPower">初临大位</div>
+      </div>
+    </div>
+
+    <!-- 锦衣卫与皇帝对话 -->
+    <div class="feed" id="feed"></div>
+
+    <!-- 快捷追问/试探 -->
+    <div class="quick-row">
+      <button class="chip" onclick="quickSend('查清东林党今晚在孙承宗府上到底在谋划什么')">查东林密谋</button>
+      <button class="chip" onclick="quickSend('国库和内帑到底还剩多少银子？别跟我打官腔')">摸清家底</button>
+      <button class="chip" onclick="quickSend('连夜秘密派人接触皇太极使者，试探停战可能')">暗探议和</button>
+      <button class="chip" onclick="quickSend('明早朝堂先拿崔呈秀等阉党余孽开刀，但留着东厂眼线')">借刀立威</button>
+    </div>
+
+    <!-- 道具与输入框 -->
+    <div class="composer">
+      <div class="道具栏">
+        <button class="prop-btn" onclick="useRollback()">
+          <div>悔批回退（<span id="cntRollback">2</span>）</div>
+          <div style="font-size:10px;color:#b6a68e;">龙涎逆旅香·回上一步</div>
+        </button>
+        <button class="prop-btn" onclick="useDeepProbe()">
+          <div>密探深挖（<span id="cntProbe">1</span>）</div>
+          <div style="font-size:10px;color:#b6a68e;">血诏飞鱼令·逼问隐情</div>
+        </button>
+        <button class="prop-btn" onclick="useEmergencySilver()">
+          <div>内帑救急（<span id="cntSilver">1</span>）</div>
+          <div style="font-size:10px;color:#b6a68e;">密库金锭·暂缓燃眉</div>
+        </button>
+      </div>
+      <div class="input-row">
+        <input id="cmdInput" type="text" placeholder="向锦衣卫问策，或直接下达你的圣旨..." onkeydown="if(event.key==='Enter') handleSend()" />
+        <button class="send-btn" onclick="handleSend()">批示</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分享好友弹窗 -->
+  <div class="modal-backdrop" id="shareModal" onclick="if(event.target===this) closeModal('shareModal')">
+    <div class="modal-card">
+      <div class="modal-title">分享给朋友试玩</div>
+      <div class="modal-body">
+        1. 将本 HTML 文件部署到公网 HTTPS 空间（如 Netlify / Vercel / GitHub Pages）。<br />
+        2. 复制公网链接直接发给朋友微信，或生成二维码扫码打开。<br />
+        3. 若需微信聊天卡片封面与标题，需在已认证公众号中配置 JS 安全域名。
+      </div>
+      <button class="close-btn" onclick="closeModal('shareModal')">知道了</button>
+    </div>
+  </div>
+
+  <!-- 内帑密库弹窗 -->
+  <div class="modal-backdrop" id="shopModal" onclick="if(event.target===this) closeModal('shopModal')">
+    <div class="modal-card">
+      <div class="modal-title">司礼监 · 内帑密库（模拟内购）</div>
+      <div class="modal-body">仅提供悔批回退、密探深挖与内帑救急辅助，不提供一键秒杀或无敌作弊。</div>
+      <div class="pack-item">
+        <div>
+          <div style="color:#f2e8d5;font-weight:700;">龙涎逆旅香 ×2</div>
+          <div style="color:#b6a68e;font-size:11px;">昏招反噬时回退至上一幕</div>
+        </div>
+        <button class="pack-btn" onclick="buyItem('rollback', 2, '龙涎逆旅香 ×2')">¥6 模拟</button>
+      </div>
+      <div class="pack-item">
+        <div>
+          <div style="color:#f2e8d5;font-weight:700;">血诏飞鱼令 ×2</div>
+          <div style="color:#b6a68e;font-size:11px;">强行撬开派系暗线与潜在反噬</div>
+        </div>
+        <button class="pack-btn" onclick="buyItem('probe', 2, '血诏飞鱼令 ×2')">¥12 模拟</button>
+      </div>
+      <button class="close-btn" onclick="closeModal('shopModal')">关闭密库</button>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      turn: 1,
+      place: "天启七年秋 · 乾清宫暖阁深夜",
+      caption: "雨打宫檐，红烛摇曳，北镇抚司密探跪禀朝局暗流。",
+      treasury: "捉襟见肘",
+      court: "清流起势",
+      border: "暗雷潜伏",
+      power: "初临大位",
+      props: { rollback: 2, probe: 1, silver: 1 },
+      history: [],
+      messages: [
+        {
+          role: "guard",
+          name: "锦衣卫指挥使",
+          text: "陛下，臣已潜入乾清宫。\n魏忠贤虽倒，但东林党连夜串联，明天早朝必借清算阉党夺权；户部哭穷说京营米饷难继；辽东袁崇焕与毛文龙暗斗已久，后金也在观望。\n今晚臣先替陛下盯紧哪一处？或陛下已有决断？"
+        }
+      ]
+    };
+
+    function saveSnapshot() {
+      state.history.push(JSON.parse(JSON.stringify({
+        turn: state.turn,
+        place: state.place,
+        caption: state.caption,
+        treasury: state.treasury,
+        court: state.court,
+        border: state.border,
+        power: state.power,
+        messages: state.messages
+      })));
+    }
+
+    function renderAll() {
+      document.getElementById("sceneBadge").textContent = `第 ${state.turn} 幕 · 国风分镜`;
+      document.getElementById("scenePlace").textContent = state.place;
+      document.getElementById("sceneLine").textContent = state.caption;
+      document.getElementById("archiveLabel").textContent = `御前存档：第 ${state.turn} 幕`;
+
+      document.getElementById("stTreasury").textContent = state.treasury;
+      document.getElementById("stCourt").textContent = state.court;
+      document.getElementById("stBorder").textContent = state.border;
+      document.getElementById("stPower").textContent = state.power;
+
+      document.getElementById("cntRollback").textContent = state.props.rollback;
+      document.getElementById("cntProbe").textContent = state.props.probe;
+      document.getElementById("cntSilver").textContent = state.props.silver;
+
+      const feed = document.getElementById("feed");
+      feed.innerHTML = "";
+      state.messages.forEach(m => {
+        const div = document.createElement("div");
+        div.className = `msg ${m.role}`;
+        if (m.name) {
+          const r = document.createElement("div");
+          r.className = "msg-role";
+          r.textContent = m.name;
+          div.appendChild(r);
+        }
+        const body = document.createElement("div");
+        body.textContent = m.text;
+        div.appendChild(body);
+        feed.appendChild(div);
+      });
+      feed.scrollTop = feed.scrollHeight;
+
+      drawMangaScene();
+    }
+
+    function drawMangaScene() {
+      const canvas = document.getElementById("mangaCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 暗黑国风底色
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#120c10");
+      grad.addColorStop(0.55, "#231216");
+      grad.addColorStop(1, "#0b0709");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 远山与宫殿飞檐剪影
+      ctx.fillStyle = "#191115";
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.62);
+      ctx.lineTo(w * 0.25, h * 0.42);
+      ctx.lineTo(w * 0.52, h * 0.58);
+      ctx.lineTo(w * 0.78, h * 0.38);
+      ctx.lineTo(w, h * 0.55);
+      ctx.lineTo(w, h);
+      ctx.lineTo(0, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // 宫殿飞檐与朱红立柱
+      ctx.strokeStyle = "#d4a853";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(40, 78);
+      ctx.quadraticCurveTo(w * 0.5, 42, w - 40, 78);
+      ctx.stroke();
+
+      ctx.fillStyle = "#6e1d20";
+      ctx.fillRect(68, 78, 12, 110);
+      ctx.fillRect(w - 80, 78, 12, 110);
+
+      // 烛火光晕
+      const glow = ctx.createRadialGradient(w * 0.5, 115, 4, w * 0.5, 115, 95);
+      glow.addColorStop(0, "rgba(255, 200, 105, 0.45)");
+      glow.addColorStop(1, "rgba(255, 200, 105, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(w * 0.5, 115, 95, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 漫画分镜斜线与雨丝
+      ctx.strokeStyle = "rgba(242, 232, 213, 0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 28; i++) {
+        const x = (i * 37 + state.turn * 19) % w;
+        const y = (i * 23 + state.turn * 13) % h;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 6, y + 18);
+        ctx.stroke();
+      }
+    }
+
+    function quickSend(text) {
+      document.getElementById("cmdInput").value = text;
+      handleSend();
+    }
+
+    function handleSend() {
+      const input = document.getElementById("cmdInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+
+      saveSnapshot();
+      state.turn += 1;
+      state.messages.push({ role: "emperor", name: "崇祯帝", text });
+
+      // 简化本地对抗推演（可替换为真实 LLM 接口）
+      let reply = "";
+      if (text.includes("东林")) {
+        state.court = "暗潮汹涌";
+        state.power = "试探交锋";
+        state.place = `第 ${state.turn} 幕 · 东华门暗巷子夜`;
+        state.caption = "密探自瓦舍翻墙而出，袖中带着东林门生名录与江南银庄账册。";
+        reply = "陛下，臣查得今晚孙府赴宴者多为言官与江南士绅。他们表面要清君侧，实则想把户部与吏部印把子握在手里；若陛下直接翻脸，他们明日便会联名上疏逼宫。";
+      } else if (text.includes("议和") || text.includes("后金")) {
+        state.border = "密使走险";
+        state.court = "舆论炸锅";
+        state.place = `第 ${state.turn} 幕 · 宣府古道风雪夜`;
+        state.caption = "关外风雪如刀，暗桩截获皇太极帐前消息，议和稍有风声便成把柄。";
+        reply = "陛下，此令极险！皇太极老谋深算，若消息走漏，朝中清流必扣陛下‘苟安通敌’之帽，京营军心也会动摇。臣已派死士单线联络，但成败难料。";
+      } else if (text.includes("银") || text.includes("饷") || text.includes("家底")) {
+        state.treasury = "亏空见底";
+        state.place = `第 ${state.turn} 幕 · 户部银库废廊`;
+        state.caption = "库吏账本真假难辨，辽饷与赈灾如无底深渊。";
+        reply = "陛下，户部嘴上喊穷，实则地方催科与江南商税层层截留；可真要强抄富户或宗室，立刻会激起地方反扑。眼下每一步都是拿命换钱。";
+      } else {
+        state.power = "孤臣独行";
+        state.border = "危机逼近";
+        state.place = `第 ${state.turn} 幕 · 文华殿偏殿漏刻声中`;
+        state.caption = "漏壶滴水，每一道朱批都在牵动朝堂与关外的连锁反应。";
+        reply = `陛下已下旨：“${text}”。\n臣已分派暗桩执行。但朝中各方都在盯紧陛下这一步的破绽——反噬往往不在明日，而在数月之后。`;
+      }
+
+      state.messages.push({ role: "guard", name: "锦衣卫指挥使", text: reply });
+      renderAll();
+    }
+
+    function useRollback() {
+      if (state.props.rollback <= 0) {
+        alert("龙涎逆旅香已耗尽，可前往【内帑密库】补充。");
+        return;
+      }
+      if (state.history.length === 0) {
+        alert("已是第一幕，无可回退。");
+        return;
+      }
+      state.props.rollback -= 1;
+      const prev = state.history.pop();
+      Object.assign(state, prev);
+      state.messages.push({ role: "system", text: "【龙涎逆旅香燃起】时光回溯至上一幕，前番决断已重演。" });
+      renderAll();
+    }
+
+    function useDeepProbe() {
+      if (state.props.probe <= 0) {
+        alert("血诏飞鱼令已用完，可前往【内帑密库】补充。");
+        return;
+      }
+      state.props.probe -= 1;
+      state.messages.push({
+        role: "guard",
+        name: "锦衣卫指挥使（血诏密报）",
+        text: "陛下动了血诏，臣动用潜伏最深的暗线撬开了嘴：目前朝堂表面附和，背地里已有人在串联勋贵与边将留后路；若连年加派不改，陕北流寇随时会借裁驿与饥荒坐大。"
+      });
+      renderAll();
+    }
+
+    function useEmergencySilver() {
+      if (state.props.silver <= 0) {
+        alert("内帑应急金锭已用完。");
+        return;
+      }
+      state.props.silver -= 1;
+      state.treasury = "勉强支应";
+      state.messages.push({
+        role: "system",
+        text: "【内帑金锭调拨】司礼监密库拨出应急银两，暂缓眼前燃眉之急，但国库结构性亏空仍在。"
+      });
+      renderAll();
+    }
+
+    function buyItem(key, count, label) {
+      state.props[key] += count;
+      state.messages.push({ role: "system", text: `【模拟内购完成】已获得 ${label}。` });
+      closeModal("shopModal");
+      renderAll();
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
