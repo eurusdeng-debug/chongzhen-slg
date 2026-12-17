@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大明：乾清宫密令 · 权谋博弈原型</title>
+  <style>
+    :root {
+      --bg: #0c0b0a;
+      --panel: #151311;
+      --panel-2: #1d1a17;
+      --border: #332c24;
+      --text: #e7decb;
+      --muted: #9e927e;
+      --crimson: #a8322d;
+      --gold: #c79c48;
+      --jade: #4c7c68;
+      --danger: #d9483b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1d1712 0%, var(--bg) 68%);
+      color: var(--text);
+      font-family: "PingFang SC", "Noto Serif SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* 顶部时间地点与态势 */
+    .top-bar {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #1b1612 0%, #110f0d 100%);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .scene-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .scene-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+    .turn-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border: 1px solid #574527;
+      border-radius: 999px;
+      color: #e2be76;
+      background: rgba(199, 156, 72, 0.12);
+      white-space: nowrap;
+    }
+    .sub-time {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid #29231c;
+      border-radius: 6px;
+      padding: 6px 6px;
+      text-align: center;
+    }
+    .metric .k { font-size: 10px; color: var(--muted); }
+    .metric .v { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .v.warn { color: var(--danger); }
+    .v.good { color: #8ec5a8; }
+    .v.gold { color: var(--gold); }
+
+    /* 势力野心/危险度折叠抽屉 */
+    .factions-bar {
+      background: #12100e;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+    }
+    .factions-toggle {
+      width: 100%;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .factions-panel {
+      display: none;
+      margin-top: 8px;
+      gap: 6px;
+      flex-direction: column;
+    }
+    .factions-panel.open { display: flex; }
+    .faction-item {
+      background: var(--panel);
+      border: 1px solid #262019;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+    .faction-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+    .faction-note { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    /* 剧情与密报流 */
+    .feed {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 22px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      line-height: 1.62;
+      font-size: 13.5px;
+      animation: fadeIn 0.25s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .tag-scene { background: rgba(199, 156, 72, 0.16); color: var(--gold); }
+    .tag-spy { background: rgba(76, 124, 104, 0.22); color: #92cbb3; }
+    .tag-edict { background: rgba(168, 50, 45, 0.25); color: #f08a84; }
+    .tag-faction { background: rgba(120, 92, 160, 0.2); color: #c7b2e8; }
+    .tag-repercussion { background: rgba(217, 72, 59, 0.25); color: #ff8c82; border: 1px solid rgba(217,72,59,0.4); }
+
+    .ending-box {
+      background: linear-gradient(180deg, #271211 0%, #140c0c 100%);
+      border: 1px solid #7d2924;
+      border-radius: 10px;
+      padding: 14px;
+      line-height: 1.65;
+    }
+    .ending-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ff877d;
+      margin-bottom: 6px;
+    }
+
+    /* 底部操作区 */
+    .composer {
+      background: #12100e;
+      border-top: 1px solid var(--border);
+      padding: 10px 12px 14px;
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+    }
+    .quick-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      font-size: 11.5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid #352d24;
+      color: #d8ccb6;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--gold); color: var(--gold); }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      height: 54px;
+      background: #0b0a09;
+      border: 1px solid #383027;
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      line-height: 1.4;
+    }
+    textarea:focus { outline: none; border-color: var(--gold); }
+
+    .btn-send {
+      height: 54px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--crimson);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-send:active { transform: scale(0.98); }
+
+    .sub-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-mini {
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid #2e2720;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .btn-mini:hover { color: var(--text); border-color: #554839; }
+
+    /* 存档弹窗 */
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .modal h3 { margin: 0 0 8px; font-size: 15px; color: var(--gold); }
+    .modal textarea { width: 100%; height: 110px; margin-bottom: 10px; }
+    .modal-btns { display: flex; justify-content: flex-end; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="scene-row">
+        <div class="scene-title" id="sceneTitle">乾清宫暖阁 · 继位初夜</div>
+        <div class="turn-badge" id="turnBadge">第 1 幕 · 残局起手</div>
+      </div>
+      <div class="sub-time" id="subTime">天启七年八月末 · 丧钟余音未散，宫外风声已紧</div>
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="k">太仓银两</div>
+          <div class="v gold" id="mSilver">38万</div>
+        </div>
+        <div class="metric">
+          <div class="k">皇权稳固</div>
+          <div class="v good" id="mAuth">58</div>
+        </div>
+        <div class="metric">
+          <div class="k">边关民心</div>
+          <div class="v" id="mOrder">52</div>
+        </div>
+        <div class="metric">
+          <div class="k">夺权/反噬险</div>
+          <div class="v warn" id="mDanger">34</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="factions-bar">
+      <button class="factions-toggle" onclick="toggleFactions()">
+        <span>各方势力暗流与挟持风险（点击展开查看）</span>
+        <span id="factionArrow">▼</span>
+      </button>
+      <div class="factions-panel" id="factionsPanel"></div>
+    </div>
+
+    <div class="feed" id="feed"></div>
+
+    <div class="composer">
+      <div class="quick-chips" id="quickChips"></div>
+      <div class="input-row">
+        <textarea id="edictInput" placeholder="输入密令、追问锦衣卫，或直接下旨（如：秘密查抄魏党账册但暂不动京营；质问边将为何催饷；敲打东厂不得擅开诏狱）..."></textarea>
+        <button class="btn-send" onclick="submitEdict()">下旨/追问</button>
+      </div>
+      <div class="sub-actions">
+        <button class="btn-mini" onclick="undoTurn()">悔批回退（折皇权3）</button>
+        <button class="btn-mini" onclick="openSaveModal()">存档/读档码</button>
+        <button class="btn-mini" onclick="copyShareSummary()">复制战报分享</button>
+        <button class="btn-mini" onclick="resetGame()">重开残局</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="saveModal">
+    <div class="modal">
+      <h3>密匣存档码（本地自动保存 + 可导出）</h3>
+      <textarea id="saveCodeBox" placeholder="粘贴存档码可恢复局势"></textarea>
+      <div class="modal-btns">
+        <button class="btn-mini" onclick="exportSaveCode()">生成存档码</button>
+        <button class="btn-mini" onclick="importSaveCode()">导入并读取</button>
+        <button class="btn-mini" onclick="closeSaveModal()">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENES = [
+      { title: "乾清宫暖阁 · 继位初夜", time: "天启七年八月末 · 丧钟未歇，内廷与外朝暗流交错" },
+      { title: "武英殿偏厅 · 阁臣与清议", time: "天启七年九月初 · 东林借势清君侧，票拟之争暗藏锋芒" },
+      { title: "西苑密室 · 诏狱与厂卫账册", time: "天启七年九月中旬 · 查抄与留口之间，多方把柄浮出水面" },
+      { title: "户部堂 · 军饷与催科死局", time: "天启七年十月初 · 辽东告急催饷，士绅、勋贵与地方各怀鬼胎" },
+      { title: "宁远与山海关密报 · 边将异动", time: "天启七年十月下旬 · 关外将帅索饷争权，拥兵自重之苗头初现" },
+      { title: "文华殿偏殿 · 四面楚歌之局", time: "天启七年十一月 · 前期暗桩陆续引爆，皇权与江山进入危局" },
+      { title: "奉天承运 · 朝局决断时刻", time: "天启七年岁末 · 是勉力维系中兴，还是步步滑向覆灭？" }
+    ];
+
+    const QUICK_PROMPTS = [
+      "追问锦衣卫：边将、东厂与东林谁最先发难？",
+      "密旨锦衣卫暗查东厂与边将往来，暂不公开张扬",
+      "严旨催讨辽东军饷，逼士绅与勋贵让利",
+      "召见关外将领与阁臣当面质询，防其拥兵挟制",
+      "安抚内廷与东林，先稳住朝局再图后算"
+    ];
+
+    function initialState() {
+      return {
+        turn: 1,
+        maxTurns: 7,
+        silver: 38,        // 万两
+        authority: 58,     // 皇权稳固 (0-100)
+        order: 52,         // 边关与民心秩序 (0-100)
+        danger: 34,        // 夺权/反噬危险度 (0-100)
+        suspicion: 25,     // 皇帝猜忌累积 (0-100)
+        factions: {
+          border: { name: "关外边将与兵权", ambition: 42, stance: "索饷观望", note: "手握重兵，若断饷或被猜忌，可能拥兵逼政甚至借“清君侧”挟制朝廷。" },
+          eunuch: { name: "东厂与内廷余脉", ambition: 48, stance: "伺机控宫", note: "熟悉宫禁与诏狱，借皇帝疑心扩权，极易反客为主、捏造情报牵着皇上走。" },
+          jinyiwei: { name: "锦衣卫与亲军", ambition: 35, stance: "听令兼自保", note: "双刃剑：查案最利，但掌握各派把柄后，可能选择性报喜报忧甚至反水。" },
+          donglin: { name: "东林与清流言官", ambition: 46, stance: "借势夺话语", note: "高举清议与祖制，顺风时捧杀，逆风时以言官弹劾与舆论逼迫皇权让步。" },
+          gentry: { name: "士绅勋贵与商帮", ambition: 50, stance: "护产抗税", note: "保田产与免税特权，催科过急便拖延、隐匿或制造地方骚乱反制朝廷。" }
+        },
+        delayedQueue: [
+          {
+            triggerTurn: 3,
+            flag: "border_unrest",
+            text: "【延迟反噬】山海关与宁远防线传出暗报：因开局军饷调度迟缓，部分边将私扣粮草、与地方豪商勾连，拥兵自重的声音开始在军中蔓延。"
+          },
+          {
+            triggerTurn: 4,
+            flag: "eunuch_overreach",
+            text: "【延迟反噬】东厂番子借追查旧案之名悄然插手宫门值守与外臣往来，甚至向御前递上掺假的“谋逆密折”，试图把皇权绑上东厂战车。"
+          },
+          {
+            triggerTurn: 5,
+            flag: "donglin_backlash",
+            text: "【延迟反噬】前期被借重或压制的清流言官开始联合阁臣发难，借“祖制”与“恤民”名义反制皇上，朝堂政令出现明显卡壳。"
+          }
+        ],
+        history: [],
+        undoStack: [],
+        ended: false
+      };
+    }
+
+    let state = initialState();
+
+    function clamp(v, min = 0, max = 100) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function toggleFactions() {
+      const panel = document.getElementById("factionsPanel");
+      const arrow = document.getElementById("factionArrow");
+      panel.classList.toggle("open");
+      arrow.textContent = panel.classList.contains("open") ? "▲" : "▼";
+    }
+
+    function renderQuickChips() {
+      const box = document.getElementById("quickChips");
+      box.innerHTML = "";
+      QUICK_PROMPTS.forEach(q => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = q;
+        btn.onclick = () => {
+          document.getElementById("edictInput").value = q;
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderTopAndFactions() {
+      const sc = SCENES[Math.min(state.turn - 1, SCENES.length - 1)];
+      document.getElementById("sceneTitle").textContent = sc.title;
+      document.getElementById("turnBadge").textContent = `第 ${state.turn} / ${state.maxTurns} 幕`;
+      document.getElementById("subTime").textContent = sc.time;
+
+      const sEl = document.getElementById("mSilver");
+      sEl.textContent = `${state.silver}万`;
+      sEl.className = "v " + (state.silver < 15 ? "warn" : "gold");
+
+      const aEl = document.getElementById("mAuth");
+      aEl.textContent = state.authority;
+      aEl.className = "v " + (state.authority < 35 ? "warn" : state.authority >= 60 ? "good" : "");
+
+      const oEl = document.getElementById("mOrder");
+      oEl.textContent = state.order;
+      oEl.className = "v " + (state.order < 35 ? "warn" : state.order >= 60 ? "good" : "");
+
+      const dEl = document.getElementById("mDanger");
+      dEl.textContent = state.danger;
+      dEl.className = "v " + (state.danger >= 65 ? "warn" : "");
+
+      const fPanel = document.getElementById("factionsPanel");
+      fPanel.innerHTML = "";
+      Object.values(state.factions).forEach(f => {
+        const div = document.createElement("div");
+        div.className = "faction-item";
+        div.innerHTML = `
+          <div class="faction-head">
+            <span>${f.name} · [${f.stance}]</span>
+            <span style="color:${f.ambition >= 65 ? '#ff7d73' : '#d8b76e'}">野心/威胁 ${f.ambition}</span>
+          </div>
+          <div class="faction-note">${f.note}</div>
+        `;
+        fPanel.appendChild(div);
+      });
+    }
+
+    function appendCard(type, tagText, htmlContent) {
+      const feed = document.getElementById("feed");
+      const card = document.createElement("div");
+      card.className = "card";
+      const tagClass = {
+        scene: "tag-scene",
+        spy: "tag-spy",
+        edict: "tag-edict",
+        faction: "tag-faction",
+        repercussion: "tag-repercussion"
+      }[type] || "tag-scene";
+      card.innerHTML = `<span class="card-tag ${tagClass}">${tagText}</span><div>${htmlContent}</div>`;
+      feed.appendChild(card);
+      card.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+
+    function initFeed() {
+      const feed = document.getElementById("feed");
+      feed.innerHTML = "";
+      appendCard(
+        "scene",
+        "开局 · 乾清宫",
+        "新君登极，百废待兴却四面皆敌。太仓仅存 <b>38万两</b> 银子，辽东边关催饷、东林清议逼宫、东厂与锦衣卫暗藏耳目、士绅勋贵捂紧钱袋。你的一言一行都会改变各方算盘，甚至引来夺权与反噬。"
+      );
+      appendCard(
+        "spy",
+        "锦衣卫密报",
+        "“启禀皇上，臣在宫外盯得紧：关外将领正借军饷不足试探朝廷底线；东厂与部分内官在暗中串连；东林言官则在等皇上露破绽。皇上打算先问谁、先动哪一刀？”"
+      );
+    }
+
+    function evaluateEdict(text) {
+      const t = text.trim();
+      const isInquiry = /问|查|探|报|谁|怎么看|为何|何在|情报|密报/.test(t) && !/杀|抄|斩|罢|撤|调|拨|严旨|下旨|令/.test(t);
+
+      let spyReply = "";
+      let factionMove = "";
+
+      if (isInquiry) {
+        state.suspicion = clamp(state.suspicion + 4);
+        state.factions.jinyiwei.ambition = clamp(state.factions.jinyiwei.ambition + 3);
+        spyReply = `锦衣卫低声禀道：“回皇上，眼下关外边将最忌断饷与文官掣肘，若逼急了恐生‘清君侧’或拥兵自重之念；东厂最擅长顺着疑心递刀子，若任其坐大，宫门与诏狱便不再全听皇上一人；东林则嘴上讲祖制，实则处处算着票拟与用人。”（注：锦衣卫只报所见，真假与分寸仍需皇上自断。）`;
+        factionMove = `各派见皇上只问不发，暗中加快了试探：士绅继续观望催科，边将则在军中议论朝廷决断迟疑。`;
+        state.authority = clamp(state.authority - 2);
+        state.danger = clamp(state.danger + 4);
+      } else if (/边将|兵权|辽东|宁远|山海关|军饷|将领|镇守/.test(t)) {
+        const harsh = /杀|斩|革|严惩|削|夺|亲征|强硬/.test(t);
+        if (harsh) {
+          state.factions.border.ambition = clamp(state.factions.border.ambition + 14);
+          state.factions.border.stance = "戒备反制";
+          state.danger = clamp(state.danger + 12);
+          state.authority = clamp(state.authority + 3);
+          state.order = clamp(state.order - 6);
+          spyReply = `锦衣卫回报：“皇上对边将动了真怒，关外大营风声鹤唳。有忠义将领凛然遵令，但也有拥兵者暗生忌惮，私下串联防朝廷卸磨杀驴。”`;
+          factionMove = `<b>【边将反制】</b>部分边将故意放慢调防并联名上折诉苦，以“军心不稳、恐生哗变”向朝廷施压，夺权与抗令风险上升。`;
+          state.delayedQueue.push({
+            triggerTurn: Math.min(state.maxTurns, state.turn + 2),
+            flag: "border_mutiny_risk",
+            text: "【延迟反噬】此前强硬敲打边将的余波爆发：关外某部以“欠饷与遭猜忌”为由抗拒调遣，甚至放出“若奸佞乱政，边军自当清君侧”的狂言！"
+          });
+        } else {
+          state.silver = Math.max(0, state.silver - 8);
+          state.factions.border.ambition = clamp(state.factions.border.ambition - 5);
+          state.factions.border.stance = "暂稳观望";
+          state.order = clamp(state.order + 5);
+          state.danger = clamp(state.danger - 2);
+          spyReply = `锦衣卫回报：“拨出 <b>8万两</b> 与安抚旨意送往关外，边将暂时收敛锋芒，但胃口已被吊起，后续恐怕还要继续讨要。”`;
+          factionMove = `<b>【边将算计】</b>边将收下好处暂稳防线，却把“皇上怕边军生变”看在眼里，日后讨饷与争兵权只会更理直气壮。`;
+        }
+      } else if (/东厂|太监|魏|阉|司礼监|诏狱|内廷/.test(t)) {
+        const purge = /杀|抄|斩|废|撤|查|严办|剪除/.test(t);
+        if (purge) {
+          state.factions.eunuch.ambition = clamp(state.factions.eunuch.ambition + 10);
+          state.factions.eunuch.stance = "狗急跳墙";
+          state.factions.donglin.ambition = clamp(state.factions.donglin.ambition + 8);
+          state.factions.donglin.stance = "顺势夺权";
+          state.authority = clamp(state.authority + 4);
+          state.danger = clamp(state.danger + 9);
+          spyReply = `锦衣卫回报：“皇上欲重创东厂与阉党余孽，内廷人人自危。东厂一面销毁账册、一面把黑水泼向朝臣；东林见状则趁机大肆弹劾，欲把内廷大权转入外朝。”`;
+          factionMove = `<b>【厂卫与东林博弈】</b>东厂余孽暗中拉勋贵与锦衣卫下水求生，东林则借势扩大票拟与清议影响力，皇权看似出拳，实则两头皆有暗算。`;
+        } else {
+          state.factions.eunuch.ambition = clamp(state.factions.eunuch.ambition + 12);
+          state.factions.eunuch.stance = "借势挟主";
+          state.danger = clamp(state.danger + 11);
+          state.suspicion = clamp(state.suspicion + 7);
+          spyReply = `锦衣卫回报：“皇上对东厂留了余地，东厂番子越发嚣张，甚至开始替皇上‘甄别’哪些大臣不忠。”`;
+          factionMove = `<b>【东厂挟主】</b>东厂借皇帝信任悄然把持宫禁消息，开始向皇上输送偏颇甚至捏造的密报，试图挟天子以令百官。`;
+          state.delayedQueue.push({
+            triggerTurn: Math.min(state.maxTurns, state.turn + 2),
+            flag: "eunuch_hijack",
+            text: "【延迟反噬】东厂在宫中培植的眼线已成气候，竟敢截留部分外朝奏折、只挑对东厂有利的呈报，皇帝耳目开始被东厂架空！"
+          });
+        }
+      } else if (/锦衣卫|密探|亲军|卫所|指挥使/.test(t)) {
+        const curb = /削|查|换|防|敲打|限|夺/.test(t);
+        if (curb) {
+          state.factions.jinyiwei.ambition = clamp(state.factions.jinyiwei.ambition + 9);
+          state.factions.jinyiwei.stance = "暗藏戒心";
+          state.authority = clamp(state.authority + 5);
+          state.danger = clamp(state.danger + 5);
+          spyReply = `锦衣卫表面叩首领旨，实则暗中收紧了部分耳目：“皇上敲打锦衣卫，卫所上下表面俯首，但不少千户、百户手中握着各派把柄，私下开始寻觅新靠山自保。”`;
+          factionMove = `<b>【锦衣卫反噬苗头】</b>锦衣卫不再毫无保留向御前呈报实情，部分线索被刻意压下，皇帝耳目出现盲区。`;
+        } else {
+          state.factions.jinyiwei.ambition = clamp(state.factions.jinyiwei.ambition + 13);
+          state.factions.jinyiwei.stance = "尾大不掉";
+          state.danger = clamp(state.danger + 13);
+          state.authority = clamp(state.authority - 4);
+          spyReply = `锦衣卫气焰大涨，四处拿人查抄：“锦衣卫奉旨行事，诏狱几乎人满为患。朝臣畏之如虎，却也开始暗恨皇上纵容厂卫。”`;
+          factionMove = `<b>【锦衣卫挟制风险】</b>锦衣卫借皇上信任扩充卫所与侦缉权，甚至出现“先斩后奏、借旨勒索”的苗头，反过来成为皇权心腹大患。`;
+        }
+      } else if (/税|银|饷|士绅|勋贵|商|催科|赈/.test(t)) {
+        const levy = /加派|催|逼|抄|搜|捐|税/.test(t);
+        if (levy) {
+          state.silver += 10;
+          state.order = clamp(state.order - 11);
+          state.factions.gentry.ambition = clamp(state.factions.gentry.ambition + 12);
+          state.factions.gentry.stance = "阳奉阴违";
+          state.danger = clamp(state.danger + 7);
+          spyReply = `锦衣卫回报：“强硬催饷逼出了 <b>10万两</b> 银子，但地方官夹在士绅与饥民之间叫苦连天，已有州县出现抗税与流民聚众的苗头。”`;
+          factionMove = `<b>【士绅与地方反制】</b>士绅勋贵把催科压力转嫁给百姓与基层官吏，地方秩序恶化，流民与内乱风险升高。`;
+        } else {
+          state.silver = Math.max(0, state.silver - 6);
+          state.order = clamp(state.order + 8);
+          state.factions.gentry.ambition = clamp(state.factions.gentry.ambition - 4);
+          spyReply = `锦衣卫回报：“拨出 <b>6万两</b> 稳住地方与赈济，民心略定，但太仓银两又少了一截，辽东军饷更紧。”`;
+          factionMove = `<b>【各方算计】</b>地方暂稳，但士绅与勋贵见朝廷不愿硬碰硬，继续捂紧钱袋坐看朝廷为银子发愁。`;
+        }
+      } else {
+        // 通用自由批示推演
+        state.authority = clamp(state.authority + 2);
+        state.danger = clamp(state.danger + 5);
+        state.factions.donglin.ambition = clamp(state.factions.donglin.ambition + 4);
+        spyReply = `锦衣卫听完旨意，立刻去办：“圣旨已传下，但朝堂各派都在看这一道旨意能不能落到实处、会不会伤到自家利益。”`;
+        factionMove = `<b>【朝局见招拆招】</b>东林、内廷与边将各自调整应对策略，无人轻易交出底牌，局势继续向深水区推进。`;
+      }
+
+      appendCard("edict", "御前批示 / 密令", escapeHtml(t));
+      appendCard("spy", "锦衣卫回禀", spyReply);
+      appendCard("faction", "各方势力见招拆招", factionMove);
+
+      // 触发延迟反噬
+      const due = state.delayedQueue.filter(item => item.triggerTurn <= state.turn);
+      if (due.length > 0) {
+        state.delayedQueue = state.delayedQueue.filter(item => item.triggerTurn > state.turn);
+        due.forEach(item => {
+          state.danger = clamp(state.danger + 10);
+          state.authority = clamp(state.authority - 5);
+          appendCard("repercussion", "暗桩引爆 · 延迟反噬", item.text);
+        });
+      }
+
+      // 动态危险度汇总
+      const maxAmbition = Math.max(...Object.values(state.factions).map(f => f.ambition));
+      if (maxAmbition >= 70) {
+        state.danger = clamp(state.danger + 6);
+      }
+
+      if (state.turn >= state.maxTurns || state.danger >= 95 || state.authority <= 10 || (state.silver <= 0 && state.order <= 15)) {
+        checkEnding();
+      } else {
+        state.turn += 1;
+        const nextSc = SCENES[Math.min(state.turn - 1, SCENES.length - 1)];
+        appendCard("scene", `转入第 ${state.turn} 幕 · ${nextSc.title}`, nextSc.time);
+      }
+
+      renderTopAndFactions();
+      saveLocal();
+    }
+
+    function checkEnding() {
+      state.ended = true;
+      let title = "";
+      let desc = "";
+
+      if (state.factions.border.ambition >= 75 && state.danger >= 70) {
+        title = "结局 · 边军倒戈 / 挟主令诸侯";
+        desc = "关外边将与拥兵者趁朝廷内耗与军饷失衡悍然逼宫，皇权被架空，大明沦为武人割据与挟天子号令的修罗场。";
+      } else if (state.factions.eunuch.ambition >= 75 || state.factions.jinyiwei.ambition >= 75) {
+        title = "结局 · 厂卫反客为主 / 宫廷失控";
+        desc = "东厂或锦衣卫借查案与护驾之名把持宫禁与诏狱，皇帝深陷疑阵却大权旁落，朝野离心，大厦将倾。";
+      } else if (state.silver <= 5 && state.order <= 25) {
+        title = "结局 · 银库枯竭 / 内外俱溃";
+        desc = "军饷无着、催科激变，流民四起与边关告急同时袭来，国家机器彻底停摆，崇祯残局难挽。";
+      } else if (state.authority >= 60 && state.order >= 55 && state.danger < 60 && state.silver >= 15) {
+        title = "结局 · 惊涛骇浪中的残局中兴";
+        desc = "你顶住了多方反噬与夺权暗流，在财政、边防与党争之间艰难杀出一条生路。大明远未高枕无忧，但至少熬过了最致命的崩盘之劫。";
+      } else {
+        title = "结局 · 步步惊心的惨烈拉锯";
+        desc = "各方势力互不相让，皇权与江山在猜忌、妥协与反制中摇摇欲坠。这正是崇祯朝最真实的宿命——每一步都如履薄冰。";
+      }
+
+      const feed = document.getElementById("feed");
+      const box = document.createElement("div");
+      box.className = "ending-box";
+      box.innerHTML = `
+        <div class="ending-title">${title}</div>
+        <div>${desc}</div>
+        <div style="margin-top:10px;font-size:12px;color:#d6b8b2;">
+          最终态势：太仓银两 ${state.silver}万｜皇权稳固 ${state.authority}｜边关秩序 ${state.order}｜夺权反噬险 ${state.danger}
+        </div>
+      `;
+      feed.appendChild(box);
+      box.scrollIntoView({ behavior: "smooth", block: "end" });
+      document.querySelector(".btn-send").disabled = true;
+    }
+
+    function submitEdict() {
+      if (state.ended) return;
+      const input = document.getElementById("edictInput");
+      const val = input.value.trim();
+      if (!val) return;
+      state.undoStack.push({
+        state: JSON.parse(JSON.stringify(state)),
+        feedHtml: document.getElementById("feed").innerHTML
+      });
+      input.value = "";
+      evaluateEdict(val);
+    }
+
+    function undoTurn() {
+      if (state.undoStack.length === 0) {
+        alert("当前没有可悔批的步骤。");
+        return;
+      }
+      const last = state.undoStack.pop();
+      state = last.state;
+      state.ended = false;
+      state.authority = clamp(state.authority - 3);
+      document.getElementById("feed").innerHTML = last.feedHtml;
+      document.querySelector(".btn-send").disabled = false;
+      appendCard("repercussion", "龙涎悔批 · 皇权折损3", "你强行收回先前批示，重走一步，但朝臣与厂卫已窥见御前游移，皇权稳固度下降 3 点。");
+      renderTopAndFactions();
+      saveLocal();
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem("chongzhen_博弈_prototype_v1", JSON.stringify({
+          state,
+          feedHtml: document.getElementById("feed").innerHTML
+        }));
+      } catch (e) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem("chongzhen_博弈_prototype_v1");
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        state = parsed.state;
+        document.getElementById("feed").innerHTML = parsed.feedHtml;
+        document.querySelector(".btn-send").disabled = !!state.ended;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function openSaveModal() {
+      document.getElementById("saveModal").classList.add("open");
+      exportSaveCode();
+    }
+    function closeSaveModal() {
+      document.getElementById("saveModal").classList.remove("open");
+    }
+    function exportSaveCode() {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify({
+        state,
+        feedHtml: document.getElementById("feed").innerHTML
+      }))));
+      document.getElementById("saveCodeBox").value = payload;
+    }
+    function importSaveCode() {
+      try {
+        const code = document.getElementById("saveCodeBox").value.trim();
+        const json = decodeURIComponent(escape(atob(code)));
+        const parsed = JSON.parse(json);
+        state = parsed.state;
+        document.getElementById("feed").innerHTML = parsed.feedHtml;
+        document.querySelector(".btn-send").disabled = !!state.ended;
+        renderTopAndFactions();
+        saveLocal();
+        closeSaveModal();
+      } catch (e) {
+        alert("存档码无效，请检查是否复制完整。");
+      }
+    }
+
+    function copyShareSummary() {
+      const sc = SCENES[Math.min(state.turn - 1, SCENES.length - 1)];
+      const txt = `【大明：乾清宫密令】第${state.turn}幕（${sc.title}）｜银两${state.silver}万｜皇权${state.authority}｜秩序${state.order}｜反噬险${state.danger}。你也来试试能不能扛住这盘残局？`;
+      navigator.clipboard?.writeText(txt).then(() => {
+        alert("战报摘要已复制，可直接发给朋友：\n" + txt);
+      }).catch(() => {
+        alert(txt);
+      });
+    }
+
+    function resetGame() {
+      localStorage.removeItem("chongzhen_博弈_prototype_v1");
+      state = initialState();
+      document.querySelector(".btn-send").disabled = false;
+      initFeed();
+      renderTopAndFactions();
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+    }
+
+    renderQuickChips();
+    if (!loadLocal()) {
+      initFeed();
+    }
+    renderTopAndFactions();
+  </script>
+</body>
+</html>
